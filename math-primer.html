@@ -44,11 +44,12 @@ h3{font-size:1.05rem;margin:22px 0 6px}
 <h2>The variables</h2>
 <p>Come back here when a letter stops making sense.</p>
 <h3>Settings in signal_generator.py</h3>
-<div class="scroll"><table><tr><th>name</th><th>meaning</th><th>default</th></tr><tr><td>f_start</td><td>pitch where the sweep begins</td><td>20 Hz</td></tr><tr><td>f_end</td><td>pitch where it ends</td><td>20,000 Hz</td></tr><tr><td>duration</td><td>length of the sweep</td><td>10 s</td></tr><tr><td>sample_rate</td><td>numbers stored per second</td><td>48,000</td></tr><tr><td>fade_in, fade_out</td><td>volume ramps that stop clicks</td><td>0.05 s</td></tr><tr><td>amplitude</td><td>peak height, where 1 is the maximum</td><td>0.5</td></tr><tr><td>pre_silence</td><td>quiet before the sweep</td><td>0 s</td></tr><tr><td>post_silence</td><td>quiet after, to catch the echoes</td><td>0 s</td></tr></table></div>
+<div class="scroll"><table><tr><th>name</th><th>meaning</th><th>default</th></tr><tr><td>f_start</td><td>pitch where the sweep begins</td><td>20 Hz</td></tr><tr><td>f_end</td><td>pitch where it ends</td><td>20,000 Hz</td></tr><tr><td>duration</td><td>length of the sweep</td><td>10 s</td></tr><tr><td>sample_rate</td><td>numbers stored per second</td><td>48,000</td></tr><tr><td>fade_in, fade_out</td><td>volume ramps that stop clicks</td><td>0.05 s</td></tr><tr><td>amplitude</td><td>peak height, where 1 is the maximum</td><td>0.5</td></tr><tr><td>pre_silence</td><td>quiet before the sweep</td><td>0 s</td></tr><tr><td>post_silence</td><td>quiet after, to catch the echoes; must be longer than the room's RT60</td><td>2 s</td></tr></table></div>
 <h3>Letters in the code and the formulas</h3>
-<div class="scroll"><table><tr><th>symbol</th><th>meaning</th></tr><tr><td>t</td><td>time in seconds (in the code, a list with one time per sample)</td></tr><tr><td>T</td><td>length of the sweep in seconds, same as duration</td></tr><tr><td>f, f1, f2</td><td>a frequency in Hz; f1 is the start and f2 the end</td></tr><tr><td>fs</td><td>sample rate</td></tr><tr><td>n</td><td>sample number: 0, 1, 2, …; in the code, how many samples</td></tr><tr><td>N</td><td>total number of samples</td></tr><tr><td>k</td><td>in the code and sweep formula: ln(f2/f1), how far the sweep climbs. In sums: a counter or slot number</td></tr><tr><td>phase</td><td>how far through its cycles the wave is, as an angle (2π = one cycle)</td></tr><tr><td>x</td><td>the sound you play</td></tr><tr><td>h</td><td>impulse response: what the room does</td></tr><tr><td>y</td><td>the recording</td></tr><tr><td>X, H, Y</td><td>the same three, split into pitches by the Fourier transform</td></tr><tr><td>*</td><td>convolution (in code, * is ordinary multiplication)</td></tr><tr><td>Σ</td><td>add up all of these</td></tr><tr><td>E(t)</td><td>energy still left in the room after time t</td></tr><tr><td>RT60</td><td>seconds to fade by 60 dB</td></tr><tr><td>L</td><td>distance between two parallel walls</td></tr><tr><td>V, S, α</td><td>room volume, surface area, share of sound absorbed</td></tr></table></div>
+<div class="scroll"><table><tr><th>symbol</th><th>meaning</th></tr><tr><td>t</td><td>time in seconds (in the code, a list with one time per sample)</td></tr><tr><td>T</td><td>length of the sweep in seconds, same as duration</td></tr><tr><td>f, f1, f2</td><td>a frequency in Hz; f1 is the start and f2 the end</td></tr><tr><td>fs</td><td>sample rate</td></tr><tr><td>n</td><td>sample number: 0, 1, 2, …; in the code, how many samples</td></tr><tr><td>N</td><td>total number of samples</td></tr><tr><td>k</td><td>in the code and sweep formula: ln(f2/f1), how far the sweep climbs. In sums: a counter or slot number</td></tr><tr><td>phase</td><td>how far through its cycles the wave is, as an angle (2π = one cycle)</td></tr><tr><td>x</td><td>the sound you play</td></tr><tr><td>h</td><td>impulse response: what the room does</td></tr><tr><td>y</td><td>the recording</td></tr><tr><td>X, H, Y</td><td>the same three, split into pitches by the Fourier transform</td></tr><tr><td>*</td><td>convolution (in code, * is ordinary multiplication)</td></tr><tr><td>Σ</td><td>add up all of these</td></tr><tr><td>E(t)</td><td>energy still left in the room after time t</td></tr><tr><td>RT60</td><td>seconds to fade by 60 dB</td></tr><tr><td>c</td><td>speed of sound, 343 m/s at 20 °C</td></tr><tr><td>L</td><td>distance between two parallel walls</td></tr><tr><td>V, S, α</td><td>room volume, surface area, share of sound <b>energy</b> absorbed</td></tr><tr><td>Δt</td><td>how much earlier a distortion copy of h arrives</td></tr></table></div>
 <h2>1. Exponentials and logarithms</h2>
 <p class="why">Used by: the sweep itself. Pitch works by multiplying.</p>
+<p><b>What we are doing:</b> working out how the sweep should raise its pitch. We want every octave to get the same amount of time, so the pitch has to grow by multiplying.</p>
 <p>An exponential multiplies by the same factor each step. A logarithm asks the reverse question: how many multiplications did it take?</p>
 <pre>2³ = 8            so  log₂(8) = 3
 10³ = 1000        so  log₁₀(1000) = 3
@@ -58,9 +59,21 @@ octaves from 20 to 20,000 Hz = log₂(20000/20) = log₂(1000) ≈ 9.97</pre>
 <figure><div id="g1"></div><figcaption>Your sweep's frequency over time. Orange uses a normal axis. Blue uses a log axis, where each gridline is ×10, and the curve becomes a straight line.</figcaption></figure>
 <details><summary>Check: how many octaves from 100 Hz to 800 Hz?</summary><p>800/100 = 8 = 2³, so 3.</p></details>
 
-<div class="real"><b>In real life</b><div class="scroll"><table><tr><th>pitch</th><th>what it is</th></tr><tr><td>20 Hz</td><td>lowest you can hear, more felt than heard</td></tr><tr><td>50 or 60 Hz</td><td>hum from mains electricity</td></tr><tr><td>about 100–250 Hz</td><td>the base pitch of a speaking voice</td></tr><tr><td>440 Hz</td><td>the A that orchestras tune to</td></tr><tr><td>20,000 Hz</td><td>upper limit of young ears, lower with age</td></tr></table></div><p>One octave up is double: A is 220, 440, 880 Hz. Each semitone multiplies by 2^(1/12) ≈ 1.059.</p></div>
+<h3>Power and log are one fact, asked two ways</h3>
+<pre>1 → 2 → 4 → 8 → 16       five numbers, four jumps
+2⁴ = 16                   "double 4 times, what do I get?"
+log₂(16) = 4              "I got 16, how many doublings?"</pre>
+<h3>Solving for a time in the sweep</h3>
+<p>When the unknown is up in the power, get the power alone, then take a log of both sides.</p>
+<pre>when does the sweep reach 2,000 Hz?
+2000 = 20 × 1000^(t/10)
+ 100 = 1000^(t/10)                 divide by 20
+   2 = (t/10) × 3                  log₁₀ of both sides
+   t = 6.67 s</pre>
+<div class="real"><b>In real life</b><div class="scroll"><table><tr><th>pitch</th><th>what it is</th></tr><tr><td>20 Hz</td><td>lowest you can hear, more felt than heard</td></tr><tr><td>50 or 60 Hz</td><td>hum from mains electricity</td></tr><tr><td>about 85–250 Hz</td><td>the base pitch of a speaking voice</td></tr><tr><td>440 Hz</td><td>the A that orchestras tune to</td></tr><tr><td>20,000 Hz</td><td>upper limit of young ears, lower with age</td></tr></table></div><p>One octave up is double: A is 220, 440, 880 Hz. Each semitone multiplies by 2^(1/12) ≈ 1.059.</p></div>
 <h2>2. Decibels</h2>
 <p class="why">Used by: volume, and how fast echoes die away.</p>
+<p><b>What we are doing:</b> choosing a readable way to write very big and very tiny wave heights, so echoes can be compared.</p>
 <p>A decibel is a logarithm of a ratio. For amplitude (wave height):</p>
 <pre>dB = 20 × log₁₀(amplitude / reference)</pre>
 <div class="scroll"><table><tr><th>amplitude</th><th>1</th><th>0.5</th><th>0.1</th><th>0.01</th><th>0.001</th></tr><tr><th>dB</th><td>0</td><td>−6</td><td>−20</td><td>−40</td><td>−60</td></tr></table></div>
@@ -71,40 +84,70 @@ octaves from 20 to 20,000 Hz = log₂(20000/20) = log₂(1000) ≈ 9.97</pre>
 <h3>Amplitude and reference</h3>
 <p><b>Amplitude</b> is how far the wave swings from 0. <b>Reference</b> is what you compare it with, the level you call 0 dB. In audio files the reference is 1.0, the largest normal value, and the unit is <b>dBFS</b>. In the reverb lesson the reference is the starting level.</p>
 <pre>20 × log₁₀(0.5 / 1) = 20 × −0.301 = −6 dBFS</pre>
+<h3>Two moves are enough</h3><div class="scroll"><table><tr><th>the height gets</th><th>dB</th></tr><tr><td>10× smaller</td><td>subtract 20</td></tr><tr><td>2× smaller</td><td>subtract 6</td></tr></table></div>
+<h3>Why the 20</h3>
+<p>A decibel was defined for power: <code>10 × log₁₀(ratio)</code>. Power goes with height squared, and the square comes out of the log as ×2.</p>
+<pre>10 × log₁₀(a²) = 20 × log₁₀(a)</pre>
+<h3>Going backwards</h3>
+<pre>height = 10^(dB / 20)
+−30 dB → 10^(−1.5) = 0.032</pre>
+<p>Use <code>log</code> (base 10) on a calculator, not <code>ln</code>.</p>
 <div class="real"><b>In real life</b><p>Loudness in a room is measured in <b>dB SPL</b>. Its reference is a pressure of 0.00002 pascals, about the quietest sound people can hear.</p><div class="scroll"><table><tr><th>dB SPL</th><th>roughly</th></tr><tr><td>0</td><td>threshold of hearing</td></tr><tr><td>30</td><td>quiet bedroom</td></tr><tr><td>60</td><td>conversation</td></tr><tr><td>85</td><td>long exposure can damage hearing</td></tr><tr><td>120</td><td>painful</td></tr></table></div><pre>60 dB SPL = 0.00002 × 10^(60/20) = 0.02 pascals</pre><p>A file at −6 dBFS has no fixed dB SPL. Your volume knob decides that.</p></div>
 <h2>3. Samples and arrays</h2>
 <p class="why">Used by: everything. To the computer, sound is a list of numbers.</p>
+<p><b>What we are doing:</b> turning a smooth wave into a list of numbers the computer can store, and turning positions in that list back into seconds.</p>
 <pre>time of sample n = n / sample_rate
 sample 24,000 at 48,000 per second = 0.5 s
 10 s of audio = 480,000 numbers
-highest frequency you can store = 48,000 / 2 = 24,000 Hz</pre>
+highest frequency you can store = just under 48,000 / 2 = 24,000 Hz</pre>
 <figure><div id="g3"></div><figcaption>One cycle of a sine stored as 16 samples (the dots).</figcaption></figure>
 <details><summary>Check: how many samples is 10 ms?</summary><p>0.010 × 48,000 = 480.</p></details>
 
+<h3>Converting both ways</h3>
+<pre>samples = seconds × sample_rate          0.25 s × 48,000 = 12,000
+seconds = samples / sample_rate          960 / 48,000 = 0.02 s
+samples in one cycle = sample_rate / f   48,000 / 1,000 = 48</pre>
+<h3>Why the limit is half the sample rate</h3>
+<p>A cycle needs at least one point for the up part and one for the down part. With fewer than two samples per cycle, the dots look like a slower wave.</p>
+<p>Exactly two per cycle is not quite enough either: if both dots land where the wave crosses zero, they read 0, 0, 0 and the tone is lost. So every pitch must stay <b>strictly below</b> half the sample rate. That is why <code>validate()</code> rejects <code>f_end ≥ 24,000</code>.</p>
 <div class="real"><b>In real life</b><pre>one sample lasts 1 / 48,000 s ≈ 0.021 ms
 sound travels 343 / 48,000 m ≈ 7 mm in that time</pre><p>So your timing can separate path lengths to within about a centimetre in principle. CDs use 44,100 samples per second, video usually 48,000.</p></div>
 <h2>4. The impulse response</h2>
 <p class="why">This is the thing you are trying to measure.</p>
+<p><b>What we are doing:</b> defining the answer we are after: what the room gives back from one click.</p>
 <p>Make one infinitely short click. The microphone hears the direct sound, then a copy from each surface, later and quieter. That recording is the impulse response, <code>h</code>.</p>
 <figure><div id="g4"></div><figcaption>A made-up room: direct sound at 10 ms, then echoes at 20 ms and 31 ms.</figcaption></figure>
 <pre>distance = speed of sound × time = 343 m/s × time
 10 ms → 3.43 m      20 ms → 6.86 m      31 ms → 10.6 m</pre>
-<p>Your sound card adds an unknown delay, so trust the <b>differences</b>: the first echo travelled 3.43 m farther than the direct sound.</p>
+<p>343 m/s holds at 20 °C. Warmer air is faster:</p>
+<pre>c ≈ 331.3 + 0.606 × (temperature in °C)  m/s
+20 °C → 343 m/s      30 °C → 349 m/s   (about 2% longer distances)</pre>
+<p>Your sound card adds an unknown delay, so trust the <b>differences</b>: the first echo travelled 3.43 m farther than the direct sound. To get absolute times too, use a <b>loopback</b> (see "What else is in h" below).</p>
 <details><summary>Check: an echo arrives 5 ms after the direct sound. How much longer was its path?</summary><p>343 × 0.005 = 1.7 m.</p></details>
 
 <h3>More math: spreading out</h3>
 <pre>amplitude ∝ 1 / distance
 double the distance → half the amplitude → −6 dB
 
-direct path 1 m, echo path 4 m, wall keeps 80%:
-echo strength = (1/4) × 0.8 = 0.2 of the direct sound  (−14 dB)</pre>
+direct path 1 m, echo path 4 m, wall absorbs 20% of the energy (α = 0.2):
+energy kept    = 1 − α = 0.8
+amplitude kept = √0.8 ≈ 0.89
+echo strength  = (1/4) × 0.89 = 0.22 of the direct sound  (−13 dB)</pre>
+<p>Absorption figures, including the α in lesson 8 and the tables builders publish, are always about <b>energy</b>. Energy goes with amplitude squared (lesson 2), so the amplitude a wall keeps is the square root: <code>√(1 − α)</code>.</p>
 <h3>Length of h</h3>
 <p>Each slot in <code>h</code> is a moment in time, not one echo. The length is how long the room rings.</p>
 <pre>0.6 s × 48,000 = 28,800 slots
 slot of an echo = delay in seconds × 48,000      (10 ms → slot 480)</pre>
 <div class="real"><b>In real life</b><p><code>h</code> belongs to one speaker spot and one mic spot. Move either and the echo times change. Concert hall designers and studio builders measure it at many spots.</p></div>
+<h3>What else is in h</h3>
+<p>The <code>h</code> you measure is not the room alone. It is everything between the numbers you play and the numbers you record, convolved together:</p>
+<pre>measured h = sound card * speaker * room * microphone * sound card</pre>
+<p>The speaker and microphone colour the pitches, since no speaker plays 20 Hz as loudly as 1 kHz. The sound card adds a delay. Two habits keep this under control:</p>
+<ul><li><b>Loopback.</b> Wire the sound card's output straight back into a second input and record both channels at once. The loopback channel has the same delay but no room, so its arrival is time zero. Deconvolve the mic channel by the loopback channel instead of the file you played, and the card's delay and colouring cancel out (Müller &amp; Massarani, 2001).</li>
+<li><b>Same gear, many spots.</b> The speaker and mic are the same in every measurement, so changes between spots come from the room.</li></ul>
 <h2>5. Convolution</h2>
 <p class="why">Used by: predicting what the room does to any sound.</p>
+<p><b>What we are doing:</b> working forwards. Given a sound and the room, what reaches the mic? Once that is clear, lesson 7 runs it backwards.</p>
 <p>Every input sample launches its own copy of <code>h</code>, scaled by its height. Add all the copies where they overlap. The symbol is <code>*</code>.</p>
 <pre>x = [1, 2, 3]          the sound
 h = [1, 0, 0.5]        direct, nothing, half-strength echo
@@ -119,26 +162,50 @@ sum      y =  1   2   3.5  1    1.5</pre>
 
 <h3>Read it one column at a time</h3>
 <p>Each row is one input sample with its own echoes, starting when it happened. Only values in the same column (the same moment) add.</p>
+<p>This is the same example as above, <code>x = [1, 2, 3]</code> and <code>h = [1, 0, 0.5]</code>. To talk about time, pretend the samples are 10 ms apart, so each column is one moment:</p>
+<pre>moment              0 ms   10 ms   20 ms   30 ms   40 ms
+x  (you play)       1      2       3
+copy from 1:        1      0       0.5                     played at 0 ms
+copy from 2:               2       0       1               played at 10 ms
+copy from 3:                       3       0       1.5     played at 20 ms
+y  (mic hears)      1      2       3.5     1       1.5</pre>
+<p>Now take one column, 20 ms, and ask where each piece of it came from:</p>
+<ul><li><b>3</b> is the sound being played right now (x = 3), arriving directly. h[0] = 1 says "direct sound at full strength", so it counts 1 × 3.</li>
+<li><b>0</b> belongs to the sound played 10 ms ago (x = 2). h[1] = 0 says "nothing comes back after 10 ms", so it counts 0 × 2.</li>
+<li><b>0.5</b> is the echo of the sound played 20 ms ago (x = 1). h[2] = 0.5 says "a half-strength echo comes back after 20 ms", so it counts 0.5 × 1.</li></ul>
+<p>Those are the two lines below. The first is the recipe in words, with the numbers in <code>h</code> as the weights. The second fills in the 20 ms column:</p>
 <pre>output now = 1 × (sound now) + 0 × (10 ms ago) + 0.5 × (20 ms ago)
 at 20 ms:    1×3 + 0×2 + 0.5×1 = 3.5</pre>
-<pre>y = np.zeros(len(x) + len(h) - 1)
+<p>3.5 is <code>y[2]</code>, the third column of the sum. Every other column works the same way: look back in time, weight each past sample by how much of it the room returns after that delay, and add. That is exactly <code>y[n] = Σ x[k] · h[n − k]</code>. Here n = 2, and k runs over the samples played at 0, 10 and 20 ms.</p>
+<p>The code does the same sum from the other direction. Instead of filling one <b>column</b> at a time, it adds one <b>row</b> at a time: each input sample drops a scaled copy of <code>h</code> into place, starting at its own slot.</p>
+<pre>y = np.zeros(len(x) + len(h) - 1)     # 3 + 3 − 1 = 5 empty slots: [0, 0, 0, 0, 0]
 for k in range(len(x)):
     y[k : k + len(h)] += x[k] * h     # one row</pre>
+<pre>k = 0:  y[0:3] += 1 × [1, 0, 0.5]   → y = [1, 0, 0.5, 0,   0  ]
+k = 1:  y[1:4] += 2 × [1, 0, 0.5]   → y = [1, 2, 0.5, 1,   0  ]
+k = 2:  y[2:5] += 3 × [1, 0, 0.5]   → y = [1, 2, 3.5, 1,   1.5]</pre>
+<p>Rows or columns, the answer is the same 5 numbers. Thinking in columns ("what does the mic hear right now?") matches the formula. Thinking in rows ("each sound I play leaves its own trail of echoes") matches the code. The output is <code>len(x) + len(h) − 1</code> long because the last sample played still has echoes ringing after the input stops.</p>
 <h3>Echoes can also cancel</h3>
-<p>Take an equal echo 10 ms late. Columns are 10 ms apart.</p>
-<pre>100 Hz: echo is a full cycle late     50 Hz: echo is half a cycle late
-direct  +1 −1 +1 −1                   direct  +1 −1 +1 −1
-echo    +1 −1 +1 −1                   echo    −1 +1 −1 +1
-sum     +2 −2 +2 −2   louder          sum      0  0  0  0   silent
+<p>Take an equal echo 10 ms late. Columns are 10 ms apart, so the echo row is the direct row moved one column to the right.</p>
+<pre>100 Hz: one cycle = 10 ms             50 Hz: one cycle = 20 ms
+every column lands on a peak          columns alternate peak, trough
+echo is a full cycle late             echo is half a cycle late
+direct  +1 +1 +1 +1                   direct  +1 −1 +1 −1
+echo    +1 +1 +1 +1                   echo    −1 +1 −1 +1
+sum     +2 +2 +2 +2   louder          sum      0  0  0  0   silent
 
-first cancelled pitch = 1 / (2 × delay) = 1 / (2 × 0.010) = 50 Hz</pre>
+cancelled pitches = odd number / (2 × delay) = 50, 150, 250 Hz …
+boosted pitches   = whole number / delay     = 100, 200, 300 Hz …</pre>
+<p>Drawn as a frequency response, that is a row of evenly spaced notches, like the teeth of a comb.</p>
 <div class="real"><b>In real life</b><p>This is called comb filtering. It is why a voice can sound hollow near a hard desk or wall. Reverb effects in music apps convolve your voice with an <code>h</code> recorded in a real hall.</p></div>
 <h2>6. The Fourier transform</h2>
 <p class="why">Used by: frequency response, and doing convolution fast.</p>
+<p><b>What we are doing:</b> changing how we look at a signal. Instead of "what is the height at each moment?" we ask "how much of each pitch is in it?". It is the same information, arranged differently.</p>
 <p>It un-mixes a smoothie: given the mixed sound, it finds which pure tones went in and how much of each. Start with two "tones" made of 1 and −1:</p>
 <pre>slow = [ 1,  1, −1, −1]
 fast = [ 1, −1,  1, −1]
 mix  = 3×slow + 1×fast = [4, 2, −2, −4]</pre>
+<p>(These are square-shaped stand-ins for tones, chosen to keep the arithmetic easy. The same trick with real sines comes further down.)</p>
 <p>Now recover the recipe from the mix alone. Multiply pair by pair, add, divide by 4:</p>
 <pre>with slow:  4 + 2 + 2 + 4 = 12     12 / 4 = 3  ✓
 with fast:  4 − 2 − 2 + 4 =  4      4 / 4 = 1  ✓</pre>
@@ -158,24 +225,77 @@ amplitude = np.abs(X) * 2 / len(x)</pre>
 <p>The <b>FFT</b> is a fast algorithm for this. Its outputs are complex numbers, which hold a size and a phase for each frequency. NumPy handles the arithmetic.</p>
 <details><summary>Check: a signal is 2·sin(100 Hz). What does its spectrum look like?</summary><p>One spike of height 2 at 100 Hz.</p></details>
 
+<h3>Two views of the same sound</h3>
+<pre>time view:        height at each moment      what the mic records
+frequency view:   strength of each pitch     what an equaliser shows
+FFT:   time → frequency
+iFFT:  frequency → time (nothing is lost)</pre>
+<p>A long steady whistle is a wavy line in the time view and a single spike in the frequency view. A clap is a single spike in the time view and is spread across all pitches in the frequency view.</p>
+<h3>The same trick with real sines</h3>
+<p>Eight samples. The mystery signal is 3 parts of a 1-cycle sine plus 2 parts of a 2-cycle sine.</p><div class="scroll"><table><tr><th>n</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th></tr><tr><td>sine, 1 cycle</td><td>0</td><td>.71</td><td>1</td><td>.71</td><td>0</td><td>−.71</td><td>−1</td><td>−.71</td></tr><tr><td>sine, 2 cycles</td><td>0</td><td>1</td><td>0</td><td>−1</td><td>0</td><td>1</td><td>0</td><td>−1</td></tr><tr><td>signal</td><td>0</td><td>4.13</td><td>3</td><td>.13</td><td>0</td><td>−.13</td><td>−3</td><td>−4.13</td></tr></table></div><pre>test 1 cycle:  0 + 2.93 + 3 + .09 + 0 + .09 + 3 + 2.93 = 12.04
+               12.04 × 2/8 = 3 ✓
+test 2 cycles: 0 + 4.13 + 0 − .13 + 0 − .13 + 0 + 4.13 = 8
+               8 × 2/8 = 2 ✓
+test 3 cycles: everything cancels → 0</pre>
+<p>(Small differences come from rounding .707 to .71.)</p>
+<h3>How much work the computer saves</h3>
+<pre>10 s of audio = 480,000 samples
+every test by hand: about 480,000 × 240,000 = 115 billion multiplications
+FFT:                roughly 480,000 × 19     = 9 million steps</pre>
 <div class="real"><b>In real life</b><p>The bouncing bars in a music player are a Fourier transform. So are the equaliser, phone tuner apps and much of noise cancelling and MP3 compression.</p></div>
 <h2>7. Deconvolution: getting h back</h2>
 <p class="why">Used by: the next step of your project.</p>
+<p><b>What we are doing:</b> the main step of the project. We have the sound we played and the recording, and we solve for the room.</p>
 <p>You know the sweep <code>x</code> and the recording <code>y = x * h</code>. After a Fourier transform, convolution becomes plain multiplication at each frequency:</p>
 <pre>Y(f) = X(f) · H(f)      so      H(f) = Y(f) / X(f)
 
 at 100 Hz: sent 2, received 1  →  H = 0.5  (the room gives −6 dB)</pre>
 <p>Farina's method does the division with an <b>inverse filter</b>: the sweep played backwards, turned down as it goes toward the low notes (by ×0.001 at the end of yours). The turning down is needed because the sweep spends much longer on bass than treble for each Hz. Then:</p>
-<pre>h = recording * inverse_filter</pre>
+<pre>h = recording * inverse_filter      (then shift and scale, below)</pre>
+<p>Two details before the result is the real <code>h</code>:</p>
+<ul><li><b>Where it starts.</b> The direct sound appears one sweep length into the output, at sample <code>N − 1</code> where N is the number of sweep samples (10 s in for yours), not at sample 0. Everything earlier is not room response; see "the sweep throws distortion out of the way" below.</li>
+<li><b>How tall it is.</b> The sweep and inverse filter together have a large gain. Divide by the peak of <code>sweep * inverse_filter</code> so a direct path of strength 1 reads 1.</li></ul>
+<p>The inverse filter is the sweep reversed, with its volume turned down by 6 dB per octave toward the bass. Over your 10 octaves that is 60 dB, which is the ×0.001. Some texts say "3 dB per octave": the sweep's own spectrum falls 3 dB per octave, the reversed copy falls another 3, and the envelope's +6 turns that into the +3 needed to cancel. The two descriptions are the same filter.</p>
 <figure><div id="g7a"></div><div id="g7b"></div><figcaption>A small simulation computed by this page. Top: the recording, a smear of overlapping sweeps. Bottom: after the inverse filter, the three echoes reappear as sharp spikes.</figcaption></figure>
 
 <h3>More math: why you must be careful dividing</h3>
 <pre>strong pitch:  X = 2,      noise 0.01  →  error = 0.01 / 2     = 0.005
 missing pitch: X = 0.001,  noise 0.01  →  error = 0.01 / 0.001 = 10</pre>
 <p>Only trust pitches your sweep actually played, 20 Hz to 20 kHz.</p>
-<div class="real"><b>In real life</b><p>Why not just clap? A clap is weak in the bass, different every time and easily buried in noise. A sweep puts lots of energy into every pitch, one at a time.</p></div>
+<h3>A complete tiny example</h3>
+<p>With only 2 samples there are only 2 "pitches": the <b>sum</b> (no change) and the <b>difference</b> (fastest change). That is a whole Fourier transform. Here the echo wraps around to the start; real code adds zeros at the end to stop that.</p>
+<pre>played    x = [3, 1]
+recorded  y = [3.5, 2.5]         h is unknown
+
+step 1, transform both:   X = [3+1, 3−1]         = [4, 2]
+                          Y = [3.5+2.5, 3.5−2.5] = [6, 1]
+step 2, divide:           H = [6/4, 1/2]         = [1.5, 0.5]
+step 3, transform back:   h = [(1.5+0.5)/2, (1.5−0.5)/2] = [1, 0.5]</pre>
+<p>Direct sound at strength 1 and an echo at 0.5. Your project does these same three steps with hundreds of thousands of samples.</p>
+<pre># the idea in code: N must be at least len(y) = len(x) + len(h) − 1,
+# otherwise the end of h wraps around to the start (as in the tiny example)
+N = len(y)
+H = np.fft.rfft(y, N) / np.fft.rfft(x, N)   # unsafe where X is near 0
+h = np.fft.irfft(H, N)</pre>
+<p>The inverse filter described above is a safer way to do that division.</p>
+<h3>The sweep throws distortion out of the way</h3>
+<p>A speaker pushed hard is not perfectly linear: playing 1,000 Hz it also gives out a little 2,000 Hz and 3,000 Hz, the <b>harmonics</b>. Convolution assumes none of that, so harmonics would normally pollute <code>h</code>. The exponential sweep has a neat way out.</p>
+<p>At every moment, the 2nd harmonic is at double the sweep's pitch. The sweep itself only gets to that doubled pitch later, because doubling takes the same time anywhere in an exponential sweep (lesson 1). The inverse filter lines everything up by pitch, so the harmonic lands that much <b>earlier</b> than the clean response, as its own small copy of h.</p>
+<pre>time for the sweep to multiply its pitch by n = T × ln(n) / ln(f2/f1)
+
+your defaults: T = 10 s, ln(20000/20) = ln(1000) = 6.91
+2nd harmonic:  Δt = 10 × ln 2 / 6.91 = 10 × 0.693 / 6.91 = 1.00 s earlier
+3rd harmonic:  Δt = 10 × ln 3 / 6.91 = 10 × 1.099 / 6.91 = 1.59 s earlier</pre>
+<pre>deconvolved output (time →)
+… [3rd harmonic h] … [2nd harmonic h] … [clean h] …
+     −1.59 s            −1.00 s          sample N − 1</pre>
+<p>Cut the output a few milliseconds before the clean peak and the distortion is gone. Each copy rings as long as the room does. The 2nd harmonic's copy is the closest, 1.00 s ahead, so its tail spills into the clean h if the room rings longer than that. If your room rings longer, make the sweep longer: Δt grows with T. (Copies of higher harmonics crowd closer together, 0.59 s between the 2nd and 3rd here. That only matters if you want to study each harmonic on its own.)</p>
+<details><summary>Check: a 5 s sweep from 20 Hz to 20 kHz. How far ahead is the 2nd harmonic?</summary><p>5 × 0.693 / 6.91 = 0.50 s.</p></details>
+<p>Going further: to measure the distortion itself, not just discard it, the "synchronised swept-sine" (Novák et al., 2015) chooses T so that <code>f1 × T / ln(f2/f1)</code> is a whole number. That keeps the phases of the harmonic copies exact. With your defaults it is 28.95, which is fine for discarding them.</p>
+<div class="real"><b>In real life</b><p>Why not just clap? A clap is weak in the bass, different every time and easily buried in noise. A sweep puts lots of energy into every pitch, one at a time, and as shown above it moves the speaker's distortion out of the way. This was the main point of Farina's 2000 paper.</p></div>
 <h2>8. Reverb time (RT60)</h2>
 <p class="why">Used by: describing the room in one number.</p>
+<p><b>What we are doing:</b> boiling the list of echoes down to one number: how long the room takes to go quiet.</p>
 <p>RT60 is how long sound takes to fade by 60 dB. Square <code>h</code> to get energy, then, for each moment, add up all the energy still to come (Schroeder's method). This gives a smooth falling curve.</p>
 <pre>E(t) = sum of h² from t to the end
 curve in dB = 10 × log₁₀( E(t) / E(0) )</pre>
@@ -184,19 +304,46 @@ curve in dB = 10 × log₁₀( E(t) / E(0) )</pre>
 <pre>−5 dB at 0.05 s, −25 dB at 0.25 s
 RT60 = 3 × 0.20 = 0.6 s</pre>
 <details><summary>Check: −5 to −25 dB takes 0.15 s. RT60?</summary><p>0.45 s.</p></details>
+<h3>How the standard does it (ISO 3382)</h3>
+<p>The two-point version above is the idea. The standard way, which is also what your code should do, adds four things:</p>
+<ul><li><b>Fit a line, not two points.</b> Fit a straight line through every point of the Schroeder curve between −5 and −25 dB and use its slope. A line with slope −100 dB/s gives RT60 = 60 / 100 = 0.6 s. This is called <b>T20</b>. <b>T30</b> uses −5 to −35 dB and multiplies by 2.</li>
+<li><b>One RT60 per octave band.</b> Rooms ring longer in the bass than the treble, because α changes with pitch. Split h with band-pass filters at 125, 250, 500, 1000, 2000 and 4000 Hz and run Schroeder on each band.</li>
+<li><b>Enough room above the noise.</b> The bottom of the fitting range must be at least 10 dB above the background noise. That needs a peak about 35 dB above the noise for T20, and 45 dB for T30.</li>
+<li><b>Stop summing at the noise.</b> After h sinks into the noise, the sum keeps adding noise energy and the curve flattens out. Cut h where it meets the noise floor before summing. Lundeby's method (1995) finds that point automatically.</li></ul>
+<h3>Schroeder, by hand</h3>
+<pre>h          = [1,     0.5,   0.25,   0.1]
+h²         = [1,     0.25,  0.0625, 0.01]
+still left = [1.32,  0.32,  0.07,   0.01]     add from the end
+in dB      = [0,    −6.1,  −12.6,  −21.2]     10 × log₁₀(left / 1.32)</pre>
 <div class="real"><b>In real life</b><p>Typical reverb times, roughly:</p><div class="scroll"><table><tr><th>space</th><th>RT60</th><th>sounds like</th></tr><tr><td>vocal booth</td><td>0.1–0.3 s</td><td>dry, close</td></tr><tr><td>living room</td><td>0.3–0.6 s</td><td>normal</td></tr><tr><td>concert hall</td><td>about 2 s</td><td>full, warm</td></tr><tr><td>cathedral</td><td>4 s or more</td><td>speech turns to mush</td></tr></table></div></div>
 <h3>More math: predict it before you measure</h3>
-<p>Sabine's formula estimates RT60 from the room's size and surfaces. <code>V</code> is volume, <code>S</code> surface area, and <code>α</code> the share of sound a surface absorbs.</p>
-<pre>RT60 = 0.161 × V / (S × α)
+<p>Sabine's formula estimates RT60 from the room's size and surfaces. <code>V</code> is volume, <code>S</code> surface area, and <code>α</code> the average share of sound energy the surfaces absorb.</p>
+<pre>RT60 = 0.161 × V / (S × α)          (0.161 = 24 × ln 10 / 343)
 
 room 5 × 4 × 2.5 m:  V = 50 m³,  S = 85 m²
-hard surfaces,  α = 0.15:  0.161 × 50 / 12.75 = 0.63 s
-more soft stuff, α = 0.25:  0.161 × 50 / 21.25 = 0.38 s</pre>
+bare plaster and concrete, α = 0.04:  0.161 × 50 / 3.4   = 2.37 s
+lightly furnished,         α = 0.15:  0.161 × 50 / 12.75 = 0.63 s
+sofa, rug, curtains,       α = 0.25:  0.161 × 50 / 21.25 = 0.38 s</pre>
+<p>Sabine's formula is good when α is small. For softer rooms, Eyring's version is more accurate:</p>
+<pre>RT60 = 0.161 × V / (−S × ln(1 − α))
+
+α = 0.15:  Sabine 0.63 s,  Eyring 0.58 s
+α = 0.25:  Sabine 0.38 s,  Eyring 0.33 s</pre>
+<p>Real α values depend on pitch: a curtain absorbs a lot at 4 kHz and almost nothing at 125 Hz. Predict per octave band and compare with the per-band RT60 you measure.</p>
 <h3>More math: why bass booms</h3>
 <p>Between two parallel walls a distance <code>L</code> apart, waves that fit exactly build up. The lowest such pitch is:</p>
 <pre>f = 343 / (2 × L)
 L = 5 m → 34 Hz     L = 4 m → 43 Hz     L = 2.5 m → 69 Hz</pre>
-<p>Multiples of these (2f, 3f) build up too. Compare them with the peaks you measure.</p>
+<p>Multiples of these (2f, 3f) build up too. Those are the <b>axial</b> modes, between one pair of walls. Waves also bounce around four walls (tangential) or all six (oblique). One formula covers them all, with a whole number for each direction:</p>
+<pre>f = (c / 2) × √( (nx/Lx)² + (ny/Ly)² + (nz/Lz)² )      nx, ny, nz = 0, 1, 2, …
+
+room 5 × 4 × 2.5 m:
+(1,0,0) → 171.5 × √(1/25)        = 34 Hz     same as above
+(1,1,0) → 171.5 × √(1/25 + 1/16) = 55 Hz     around the four walls</pre>
+<p>Higher up, the modes crowd so close together that they blur into an even spread. The crossover is the <b>Schroeder frequency</b>:</p>
+<pre>f_s ≈ 2000 × √(RT60 / V)
+example room, RT60 0.63 s, V 50 m³:  2000 × √(0.0126) ≈ 225 Hz</pre>
+<p>Compare individual modes with your measured peaks <b>below</b> f_s. Above it, describe the room with RT60 per band instead.</p>
 </main>
 <script>
 const NS='http://www.w3.org/2000/svg';
@@ -224,7 +371,7 @@ plot('g1',{x:[0,10],y:[0,20000],yt:[0,10000,20000],xl:'seconds',yl:'Hz (normal a
 plot('g1',{x:[0,10],y:[1,Math.log10(20000)],yt:[1,2,3,4],yf:v=>10**v,xl:'seconds',yl:'Hz (log axis)',series:[{pts:curve(50,0,10,t=>Math.log10(fr(t)))}]});
 plot('g2',{x:[0,1],y:[-60,0],yt:[-60,-40,-20,0],xl:'amplitude',yl:'dB',series:[{pts:curve(600,.001,1,a=>20*Math.log10(a))}]});
 const sn=t=>Math.sin(2*Math.PI*t);
-plot('g3',{x:[0,16],y:[-1,1],xl:'sample number',yl:'value',xt:[0,4,8,12,16],series:[{c:'line',pts:curve(200,0,16,n=>sn(n/16))},{stem:true,w:1,pts:range(17).map(n=>[n,sn(n/16)])}]});
+plot('g3',{x:[0,16],y:[-1,1],xl:'sample number',yl:'value',xt:[0,4,8,12,16],series:[{c:'line',pts:curve(200,0,16,n=>sn(n/16))},{stem:true,w:1,pts:range(16).map(n=>[n,sn(n/16)])}]});
 plot('g4',{x:[0,40],y:[0,1],yt:[0,.5,1],xt:[0,10,20,31,40],xl:'ms',yl:'strength',series:[{stem:true,pts:[[10,1],[20,.5],[31,.25]]}]});
 plot('g5',{x:[-.5,4.5],y:[0,4],yt:[0,1,2,3,4],xt:[0,1,2,3,4],xl:'sample n',yl:'y[n]',series:[{stem:true,w:14,pts:[1,2,3.5,1,1.5].map((v,i)=>[i,v])}]});
 plot('g6a',{x:[0,1],y:[-1.5,1.5],xl:'seconds',yl:'signal',series:[{pts:curve(400,0,1,t=>sn(3*t)+.5*sn(7*t))}]});
