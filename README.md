@@ -362,7 +362,7 @@ Each arrival is listed as delay after the direct sound, level relative to the di
 
 ### 6.2 Example analysis output
 
-![Impulse response, Schroeder curve and frequency response for measurement 20261216_200015](recordings/20261216_200015/plots.png)
+![Impulse response, Schroeder curve and frequency response for measurement 20261216_200015](docs/plots.png)
 
 *Figure 1. Measurement `20261216_200015`. Top: the first 30 ms of $h$, normalised to the direct sound. Middle: the Schroeder energy decay curve. Bottom: the 1/12-octave-smoothed magnitude response of the speaker–room–microphone chain.*
 
