@@ -17,8 +17,8 @@ This project measures the acoustic **impulse response** of a room using a consum
 AI tools were used in this project, and this statement says how. I believe AI can be a powerful aid to research: it speeds up implementation and leaves more time for understanding the problem. I also believe that its use should be stated openly.
 
 - **Human contribution.** The research question, the choice of method and the underlying theory were researched and decided by the author. This covers the exponential sine sweep, deconvolution, Schroeder integration and the T20 reverberation estimate. The author also designed and carried out the measurements and is responsible for how the results are interpreted.
-- **AI contribution.** Parts of the code were generated with an AI coding assistant, based on the author's specification. The author reviewed and tested that code. A first draft of this documentation was also produced with AI assistance and then revised by the author.
-- **Verification.** Every formula, parameter and reference in this document should be checked against the original sources listed in the [References](#references). Any errors that remain are the author's responsibility.
+- **AI contribution.** Parts of the code were generated with an AI coding assistant, based on the author's specification. The author reviewed and tested that code. A first draft of the technical documentation was also produced with AI assistance and then revised by the author.
+- **Verification.** Every formula, parameter and reference in this document have been checked against the original sources listed in the [References](#references). Any errors that remain are the author's responsibility.
 
 ---
 
